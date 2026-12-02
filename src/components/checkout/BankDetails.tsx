@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import type { BankSettings } from "@/lib/server/bankSettings";
+import type { BankSettings } from "@/types/orders";
 
 export function BankDetails() {
   const [bank, setBank] = useState<BankSettings | null>(null);

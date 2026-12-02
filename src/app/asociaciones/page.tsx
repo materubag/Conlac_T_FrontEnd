@@ -1,7 +1,7 @@
 import React from "react";
 import type { Metadata } from "next";
 import { asociacionesMock } from "@/lib/data";
-import { obtenerPaginaConfig } from "@/lib/db/paginasRepo";
+import { obtenerPaginaConfig } from "@/lib/server/pagesRepo";
 import {
   AsociacionesManager,
   type AsociacionesContenido,
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
     "Conoce las asociaciones comunitarias y familias queseras del consorcio CONLAC-T en Tungurahua.",
 };
 
-export default function AsociacionesPage() {
+export default async function AsociacionesPage() {
   const defaultAsociaciones: AsociacionEditable[] = asociacionesMock.map((a, idx) => ({
     id: a.id,
     slug: a.slug || a.id,
@@ -30,7 +30,7 @@ export default function AsociacionesPage() {
     foto_url: (Array.isArray(a.fotos) && a.fotos[0]) || null,
   }));
 
-  const data = obtenerPaginaConfig<AsociacionesContenido>("asociaciones", {
+  const data = await obtenerPaginaConfig<AsociacionesContenido>("asociaciones", {
     eyebrow: "Nuestra Gente",
     titulo: "Asociaciones de CONLAC-T",
     subtitulo:

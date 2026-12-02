@@ -4,7 +4,7 @@ import React, { createContext, useContext } from "react";
 import { EditableField } from "@/components/admin/EditableField";
 import { Button } from "@/components/ui/Button";
 import type { AdminFieldRule } from "@/lib/adminValidation";
-import type { PaginaEditableConfig } from "@/lib/db/paginasRepo";
+import type { PaginaEditableConfig } from "@/lib/server/pagesRepo";
 import type { HomeContent, HomeSectionKey, HomeTestimonial } from "@/types/home";
 
 export interface HomeEditingState {

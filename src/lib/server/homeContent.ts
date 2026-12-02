@@ -1,6 +1,6 @@
 import { siteConfig } from "@/lib/config";
-import { leerPaginaConfig } from "@/lib/db/paginasRepo";
-import { listarRecetasExistentes } from "@/lib/db/recetasRepo";
+import { leerPaginaConfig } from "@/lib/server/pagesRepo";
+import { listarRecetasExistentes } from "@/lib/server/recipesRepo";
 import type { HomeAccessCard, HomeTestimonial } from "@/types/home";
 
 interface AssociationPreview { nombre?: string; name?: string; foto_url?: string | null; fotos?: string[]; is_published?: boolean }
@@ -20,10 +20,10 @@ async function fetchList<T>(endpoint: string): Promise<T[]> {
 }
 
 export async function getHomeAccessCards(): Promise<HomeAccessCard[]> {
-  const associationsPage = leerPaginaConfig<{ asociaciones?: AssociationPreview[] }>("asociaciones");
-  const recipesPage = leerPaginaConfig("recetas");
-  const tourismPage = leerPaginaConfig<{ atractivos?: TourismPreview[] }>("turismo");
-  const existingRecipes = listarRecetasExistentes(true);
+  const associationsPage = await leerPaginaConfig<{ asociaciones?: AssociationPreview[] }>("asociaciones");
+  const recipesPage = await leerPaginaConfig("recetas");
+  const tourismPage = await leerPaginaConfig<{ atractivos?: TourismPreview[] }>("turismo");
+  const existingRecipes = await listarRecetasExistentes();
   const [associations, recipes, attractions] = await Promise.all([
     Array.isArray(associationsPage?.contenido?.asociaciones) ? Promise.resolve(associationsPage.contenido.asociaciones) : fetchList<AssociationPreview>("asociaciones"),
     recipesPage || existingRecipes.length ? Promise.resolve(existingRecipes) : fetchList<RecipePreview>("recetas"),
@@ -40,7 +40,8 @@ export async function getHomeAccessCards(): Promise<HomeAccessCard[]> {
 }
 
 export async function getHomeTestimonials(): Promise<HomeTestimonial[]> {
-  const page = leerPaginaConfig<{ testimonials?: TestimonialPreview[] }>("nosotros");
+  // Igual que antes: los testimonios editados en la página "Nosotros" mandan; si no hay, los publicados del backend.
+  const page = await leerPaginaConfig<{ testimonials?: TestimonialPreview[] }>("nosotros");
   const source = Array.isArray(page?.contenido?.testimonials) ? page.contenido.testimonials : await fetchList<TestimonialPreview>("testimonios");
   return source.filter((item) => item.is_published !== false && (item.quote || item.frase)?.trim())
     .map((item, index) => ({ id: item.id || `testimonio-${index}`, quote: item.quote || item.frase || "", name: item.name || item.autor_nombre || "", role: item.role || item.autor_tipo || "", rating: item.calificacion }));

@@ -7,8 +7,8 @@ import { Container } from "@/components/ui/Container";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { AssociationDetailManager } from "@/components/associations/AssociationDetailManager";
 import { Button } from "@/components/ui/Button";
-import { obtenerPaginaConfig } from "@/lib/db/paginasRepo";
-import { filtrarProductosVisibles } from "@/lib/db/productVisibilityRepo";
+import { obtenerPaginaConfig } from "@/lib/server/pagesRepo";
+import { filtrarProductosVisibles } from "@/lib/server/productVisibility";
 import type { Asociacion, Producto } from "@/types";
 
 export const dynamic = "force-dynamic";
@@ -136,8 +136,8 @@ export default async function AssociationDetailPage({ params }: Props) {
     );
   }
 
-  // Cargar personalizaciones guardadas en SQLite para esta asociación
-  const config = obtenerPaginaConfig<Asociacion>(`asoc-${slug}`, {
+  // Cargar personalizaciones guardadas en PostgreSQL para esta asociación
+  const config = await obtenerPaginaConfig<Asociacion>(`asoc-${slug}`, {
     eyebrow: "Comunidad Productora",
     titulo: rawAssoc.nombre,
     subtitulo: rawAssoc.ubicacion_referencia || "",
@@ -150,7 +150,7 @@ export default async function AssociationDetailPage({ params }: Props) {
     nombre: config.contenido?.nombre || config.titulo || rawAssoc.nombre,
   };
 
-  const products = filtrarProductosVisibles(await fetchAssociationProducts(association.slug || association.id || slug));
+  const products = await filtrarProductosVisibles(await fetchAssociationProducts(association.slug || association.id || slug));
 
   return (
     <div className="py-12 sm:py-16 bg-background">

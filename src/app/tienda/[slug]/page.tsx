@@ -5,7 +5,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { siteConfig } from "@/lib/config";
 import { getStorePageData } from "@/lib/server/storeCatalog";
-import { esProductoVisible, obtenerProductosOcultos } from "@/lib/db/productVisibilityRepo";
+import { esProductoVisible, obtenerProductosOcultos } from "@/lib/server/productVisibility";
 import { buildWhatsAppUrl } from "@/lib/utils";
 import { Container } from "@/components/ui/Container";
 import { Button } from "@/components/ui/Button";
@@ -52,7 +52,7 @@ async function fetchAssociationFromBackend(associationIdOrSlug: string): Promise
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const { product } = await fetchCatalogProduct(slug);
-  if (!product || !esProductoVisible(product, obtenerProductosOcultos())) return { title: "Producto no encontrado" };
+  if (!product || !await esProductoVisible(product, await obtenerProductosOcultos())) return { title: "Producto no encontrado" };
 
   return {
     title: `${product.nombre} - ${product.asociacion || "CONLAC-T"}`,
@@ -64,7 +64,7 @@ export default async function ProductDetailPage({ params }: Props) {
   const { slug } = await params;
   const resultado = await fetchCatalogProduct(slug);
   const product = resultado.product;
-  if (product && !esProductoVisible(product, obtenerProductosOcultos())) notFound();
+  if (product && !await esProductoVisible(product, await obtenerProductosOcultos())) notFound();
   const error = product ? null : resultado.error;
 
   if (!product && resultado.isNotFound) {

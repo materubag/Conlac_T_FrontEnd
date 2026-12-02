@@ -8,7 +8,7 @@ import type { AccountUpdateResult } from "@/lib/accountSecurity";
 interface AuthContextType {
   user: User | null;
   profile: UserProfile | null;
-  role: UserRole;
+  role: UserRole | null;
   isAuthenticated: boolean;
   isAdmin: boolean;
   canEdit: boolean;
@@ -31,18 +31,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [loading, setLoading] = useState<boolean>(true);
 
   // Determinar rol y estado de administrador
-  const role: UserRole = useMemo(() => {
+  const role: UserRole | null = useMemo(() => {
     if (profile?.id === user?.id && (profile?.role === "admin" || profile?.role === "editor")) return profile.role;
     if (user?.app_metadata?.role === "admin" || user?.app_metadata?.role === "editor") return user.app_metadata.role;
-    return "customer";
+    return null;
   }, [profile, user]);
 
   const isAuthenticated = useMemo(() => Boolean(user), [user]);
   const isAdmin = useMemo(() => role === "admin", [role]);
   const canEdit = useMemo(() => isAuthenticated && (role === "admin" || role === "editor"), [isAuthenticated, role]);
 
-  // El servidor SQLite es la autoridad del perfil y del rol.
-  const resolveProfile = useCallback(async (currentUser: User): Promise<UserProfile> => ({ id: currentUser.id, full_name: String(currentUser.user_metadata?.full_name || "Usuario CONLAC-T"), role: currentUser.app_metadata?.role === "admin" ? "admin" : currentUser.app_metadata?.role === "editor" ? "editor" : "customer", is_active: true, email: currentUser.email, created_at: currentUser.created_at }), []);
+  // El servidor es la autoridad del perfil y del rol.
+  const resolveProfile = useCallback(async (currentUser: User): Promise<UserProfile> => ({ id: currentUser.id, full_name: String(currentUser.user_metadata?.full_name || "Usuario CONLAC-T"), role: currentUser.app_metadata?.role === "admin" ? "admin" : currentUser.app_metadata?.role === "editor" ? "editor" : null, is_active: true, email: currentUser.email, created_at: currentUser.created_at }), []);
 
   // Inicializar sesión al cargar la aplicación
   useEffect(() => {
@@ -65,7 +65,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
    return () => { controller.abort(); window.removeEventListener("focus", onRefresh); window.removeEventListener("conlact:auth-updated", onRefresh); };
  }, []);
 
-  // Inicio de sesión con credenciales y cookie HttpOnly del servidor SQLite.
+  // Inicio de sesión con credenciales y cookie HttpOnly del servidor.
   const login = useCallback(async (email: string, password: string): Promise<{ success: boolean; error?: string }> => {
    setLoading(true);
    try {
@@ -118,7 +118,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const changePassword = useCallback(async (): Promise<AccountUpdateResult> => ({ success: false, error: "Usa el flujo de codigo de seis digitos en /recuperar-password." }), []);
 
-  // Interfaz conservada para consumidores anteriores; la sesión SQLite usa cookie.
+  // Interfaz conservada para consumidores anteriores; la sesión PostgreSQL usa cookie.
   const getAccessToken = useCallback(async (): Promise<string | null> => null, []);
 
   return (

@@ -1,6 +1,6 @@
 import React from "react";
 import type { Metadata } from "next";
-import { obtenerPaginaConfig } from "@/lib/db/paginasRepo";
+import { obtenerPaginaConfig } from "@/lib/server/pagesRepo";
 import { ComoComprarManager, type ComoComprarContenido } from "@/components/paginas/ComoComprarManager";
 
 export const dynamic = "force-dynamic";
@@ -33,8 +33,8 @@ const defaultSteps = [
   },
 ];
 
-export default function ComoComprarPage() {
-  const data = obtenerPaginaConfig<ComoComprarContenido>("como-comprar", {
+export default async function ComoComprarPage() {
+  const data = await obtenerPaginaConfig<ComoComprarContenido>("como-comprar", {
     eyebrow: "Guía de Pedidos",
     titulo: "¿Cómo Comprar en CONLAC-T?",
     subtitulo: "Un proceso directo, transparente y solidario que apoya a los productores de Tungurahua.",

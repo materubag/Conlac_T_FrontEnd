@@ -8,8 +8,8 @@ import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { SearchIcon, WhatsAppIcon } from "@/components/ui/Icons";
 import { ORDER_LABELS, ORDER_TRANSITIONS, trackingPath, trackingUrl, type OrderStatus } from "@/lib/orders";
 import { buildWhatsAppUrl, formatPrice } from "@/lib/utils";
-import type { ManagedOrder } from "@/lib/server/sqliteOrders";
-import type { BankSettings } from "@/lib/server/bankSettings";
+import type { ManagedOrder } from "@/types/orders";
+import type { BankSettings } from "@/types/orders";
 
 type Event = { anterior: string | null; nuevo: OrderStatus; nota: string; creado_en: string; actor_id: string };
 type Detail = { order: ManagedOrder; events: Event[] };
