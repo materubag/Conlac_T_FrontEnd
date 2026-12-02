@@ -37,7 +37,9 @@ export async function syncCatalog(session: Session, products: Producto[]): Promi
     const keep = new Set(desired);
     for (const [index, foto] of desired.entries()) {
       if (foto.startsWith("data:image/")) {
-        await call(`/admin/productos/${productId}/imagenes/archivo`, "POST", { data_url: foto, is_primary: index === 0 });
+        // La URL que devuelve el backend es la que debe conservarse (la misma foto subida de nuevo no se duplica).
+        const saved = await call<Image>(`/admin/productos/${productId}/imagenes/archivo`, "POST", { data_url: foto, is_primary: index === 0 });
+        keep.add(saved.url);
       }
     }
     for (const image of images) {
@@ -83,12 +85,13 @@ export async function syncCatalog(session: Session, products: Producto[]): Promi
       // La primera presentación se edita con los campos principales del producto.
       const next = index === 0 ? { precio: product.precio, stock: product.stock } : edited?.find(item => item.id === variant.id);
       if (!next) continue;
-      if (money(next.precio) !== money(variant.precio)) await call(`/admin/variantes/${variant.id}`, "PUT", { price: next.precio });
+      // Primero el stock (exige la versión leída); cambiar el precio antes la incrementaría y daría 409.
       if (Math.floor(Number(next.stock)) !== variant.stock) {
         await call(`/admin/variantes/${variant.id}/stock/set`, "POST", {
           stock: Math.max(0, Math.floor(Number(next.stock))), reason: "Edición del catálogo desde la tienda", version: variant.version,
         });
       }
+      if (money(next.precio) !== money(variant.precio)) await call(`/admin/variantes/${variant.id}`, "PUT", { price: next.precio });
     }
   }
 
