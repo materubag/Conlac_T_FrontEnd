@@ -29,7 +29,7 @@ export function TiendaManager({ initialConfig, products: serverProducts, asociac
   const [modoEdicion, setModoEdicion] = useState(true);
   const [isDirty, setIsDirty] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-
+  const [filtroNombre, setFiltroNombre] = useState("");
   const [eyebrow, setEyebrow] = useState(initialConfig.eyebrow);
   const [titulo, setTitulo] = useState(
     asociacion ? `Quesos de ${asociacion.nombre}` : initialConfig.titulo
@@ -187,6 +187,9 @@ export function TiendaManager({ initialConfig, products: serverProducts, asociac
 
     const coincidePrecioMin =
       precioMin === "" || producto.precio >= Number(precioMin);
+    const coincideNombre =
+      !filtroNombre ||
+      producto.nombre.toLowerCase().includes(filtroNombre.toLowerCase());
 
     const coincidePrecioMax =
       precioMax === "" || producto.precio <= Number(precioMax);
@@ -194,7 +197,8 @@ export function TiendaManager({ initialConfig, products: serverProducts, asociac
     return coincideAsociacionFiltro &&
       coincideCategoria &&
       coincidePrecioMin &&
-      coincidePrecioMax;
+      coincidePrecioMax &&
+      coincideNombre;
   });
   const hayProductosVisibles = productos.some((producto) => !producto.oculto && producto.stock > 0 && coincideAsociacion(producto));
 
@@ -326,46 +330,58 @@ export function TiendaManager({ initialConfig, products: serverProducts, asociac
             </div>
           )}
           {!enModoEdicion && (
-            <div className="mb-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <select
-                value={filtroAsociacion}
-                onChange={(e) => setFiltroAsociacion(e.target.value)}
-                className="rounded-xl border border-border bg-surface p-3 text-sm"
-              >
-                <option value="">Todas las asociaciones</option>
-                {asociaciones.map(a => (
-                  <option key={a} value={a}>{a}</option>
-                ))}
-              </select>
+            <div>
+              <div className="mb-8 grid grid-cols-1">
+                <input
+                  type="text"
+                  placeholder="Buscar producto por nombre..."
+                  value={filtroNombre}
+                  onChange={(e) => setFiltroNombre(e.target.value)}
+                  className="w-full rounded-lg border border-gray-300 px-4 py-2"
+                />
+              </div>
+              <div className="mb-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
 
-              <select
-                value={filtroCategoria}
-                onChange={(e) => setFiltroCategoria(e.target.value)}
-                className="rounded-xl border border-border bg-surface p-3 text-sm"
-              >
-                <option value="">Todas las categorías</option>
-                {categorias.map(c => (
-                  <option key={c} value={c}>{c}</option>
-                ))}
-              </select>
+                <select
+                  value={filtroAsociacion}
+                  onChange={(e) => setFiltroAsociacion(e.target.value)}
+                  className="rounded-xl border border-border bg-surface p-3 text-sm"
+                >
+                  <option value="">Todas las asociaciones</option>
+                  {asociaciones.map(a => (
+                    <option key={a} value={a}>{a}</option>
+                  ))}
+                </select>
 
-              <input
-                type="number"
-                min="0"
-                placeholder="Precio mínimo ($)"
-                value={precioMin}
-                onChange={(e) => setPrecioMin(e.target.value)}
-                className="rounded-xl border border-border bg-surface p-3 text-sm"
-              />
+                <select
+                  value={filtroCategoria}
+                  onChange={(e) => setFiltroCategoria(e.target.value)}
+                  className="rounded-xl border border-border bg-surface p-3 text-sm"
+                >
+                  <option value="">Todas las categorías</option>
+                  {categorias.map(c => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
+                </select>
 
-              <input
-                type="number"
-                min="0"
-                placeholder="Precio máximo ($)"
-                value={precioMax}
-                onChange={(e) => setPrecioMax(e.target.value)}
-                className="rounded-xl border border-border bg-surface p-3 text-sm"
-              />
+                <input
+                  type="number"
+                  min="0"
+                  placeholder="Precio mínimo ($)"
+                  value={precioMin}
+                  onChange={(e) => setPrecioMin(e.target.value)}
+                  className="rounded-xl border border-border bg-surface p-3 text-sm"
+                />
+
+                <input
+                  type="number"
+                  min="0"
+                  placeholder="Precio máximo ($)"
+                  value={precioMax}
+                  onChange={(e) => setPrecioMax(e.target.value)}
+                  className="rounded-xl border border-border bg-surface p-3 text-sm"
+                />
+              </div>
             </div>
           )}
           {/* Grid de Productos */}
