@@ -9,8 +9,9 @@ import { Button } from "@/components/ui/Button";
 import { ProductCard } from "@/components/home/ProductCard";
 import { useAuth } from "@/context/AuthContext";
 import { AdminBadgeHelp, AdminPageBar } from "@/components/admin/AdminPageBar";
+import { SearchIcon } from "@/components/ui/Icons";
 import { EditableField } from "@/components/admin/EditableField";
-import type { PaginaEditableConfig } from "@/lib/db/paginasRepo";
+import type { PaginaEditableConfig } from "@/lib/server/pagesRepo";
 import type { Producto, Asociacion } from "@/types";
 
 export interface TiendaContenido {
@@ -29,7 +30,13 @@ export function TiendaManager({ initialConfig, products: serverProducts, asociac
   const [modoEdicion, setModoEdicion] = useState(true);
   const [isDirty, setIsDirty] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+<<<<<<< HEAD
   const [filtroNombre, setFiltroNombre] = useState("");
+=======
+  const [busqueda, setBusqueda] = useState("");
+  const [revision, setRevision] = useState(initialConfig.actualizado_en);
+
+>>>>>>> 3724c07785367fad60b1b6a3244da63430b5c1f8
   const [eyebrow, setEyebrow] = useState(initialConfig.eyebrow);
   const [titulo, setTitulo] = useState(
     asociacion ? `Quesos de ${asociacion.nombre}` : initialConfig.titulo
@@ -40,7 +47,7 @@ export function TiendaManager({ initialConfig, products: serverProducts, asociac
       : initialConfig.subtitulo
   );
 
-  // Inicializar productos desde SQLite si existen, o desde el fallback del servidor
+  // Inicializar productos desde PostgreSQL si existen, o desde el fallback del servidor
   const [productos, setProductos] = useState<Producto[]>(() => {
     if (initialConfig.contenido?.productos && initialConfig.contenido.productos.length > 0) {
       return initialConfig.contenido.productos;
@@ -70,6 +77,7 @@ export function TiendaManager({ initialConfig, products: serverProducts, asociac
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          actualizado_en: revision,
           eyebrow,
           titulo,
           subtitulo,
@@ -80,8 +88,11 @@ export function TiendaManager({ initialConfig, products: serverProducts, asociac
       });
 
       if (!res.ok) throw new Error(await adminResponseError(res));
+      const saved = await res.json();
+      setRevision(saved.data.actualizado_en);
+      setProductos(saved.data.contenido.productos ?? []);
       setIsDirty(false);
-      mostrarToast("Catálogo y productos guardados en SQLite");
+      mostrarToast("Catálogo y productos guardados");
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : "Error al guardar los cambios";
       console.error(err);
@@ -173,6 +184,7 @@ export function TiendaManager({ initialConfig, products: serverProducts, asociac
   const enModoEdicion = canEdit && modoEdicion;
   const coincideAsociacion = (producto: Producto) => !asociacion || producto.asociacion_id === asociacion.id ||
     producto.asociacion_id === asociacion.slug || producto.asociacion === asociacion.nombre;
+<<<<<<< HEAD
   const asociaciones = [...new Set(productos.map(p => p.asociacion).filter(Boolean))];
 
   // Ajusta tipo_queso por categoria si tu modelo tiene una propiedad categoria.
@@ -200,6 +212,18 @@ export function TiendaManager({ initialConfig, products: serverProducts, asociac
       coincidePrecioMax &&
       coincideNombre;
   });
+=======
+  // Búsqueda por nombre, tipo de queso, asociación o presentación; sin distinguir mayúsculas ni tildes.
+  const normalizar = (texto: string) => texto.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  const terminos = normalizar(busqueda).split(/\s+/).filter(Boolean);
+  const coincideBusqueda = (producto: Producto) => {
+    if (terminos.length === 0) return true;
+    const texto = normalizar([producto.nombre, producto.tipo_queso, producto.asociacion, producto.peso].filter(Boolean).join(" "));
+    return terminos.every((termino) => texto.includes(termino));
+  };
+  const productosMostrados = productos.filter((producto) =>
+    coincideBusqueda(producto) && (enModoEdicion || (!producto.oculto && producto.stock > 0 && coincideAsociacion(producto))));
+>>>>>>> 3724c07785367fad60b1b6a3244da63430b5c1f8
   const hayProductosVisibles = productos.some((producto) => !producto.oculto && producto.stock > 0 && coincideAsociacion(producto));
 
   const moverIzquierda = (index: number) => {
@@ -342,6 +366,7 @@ export function TiendaManager({ initialConfig, products: serverProducts, asociac
               </div>
               <div className="mb-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
 
+<<<<<<< HEAD
                 <select
                   value={filtroAsociacion}
                   onChange={(e) => setFiltroAsociacion(e.target.value)}
@@ -384,6 +409,45 @@ export function TiendaManager({ initialConfig, products: serverProducts, asociac
               </div>
             </div>
           )}
+=======
+          {productos.length > 0 && (
+            <form role="search" onSubmit={(event) => event.preventDefault()} className="mb-8 max-w-xl">
+              <label htmlFor="buscar-producto" className="mb-2 block text-xs font-semibold text-primary">
+                Buscar productos
+              </label>
+              <div className="relative">
+                <SearchIcon className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-muted" />
+                <input
+                  id="buscar-producto"
+                  type="search"
+                  value={busqueda}
+                  onChange={(event) => setBusqueda(event.target.value)}
+                  maxLength={100}
+                  autoComplete="off"
+                  placeholder="Nombre, tipo de queso o asociación"
+                  className="w-full rounded-full border border-border bg-surface py-3 pl-11 pr-24 text-sm text-neutral placeholder:text-neutral-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tertiary"
+                />
+                {busqueda && (
+                  <button
+                    type="button"
+                    onClick={() => setBusqueda("")}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full px-3 py-1 text-xs font-semibold text-primary underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tertiary"
+                  >
+                    Limpiar
+                  </button>
+                )}
+              </div>
+              <p role="status" aria-live="polite" className="mt-2 text-xs text-neutral-muted">
+                {busqueda
+                  ? productosMostrados.length === 0
+                    ? `Sin resultados para «${busqueda.trim()}».`
+                    : `${productosMostrados.length} ${productosMostrados.length === 1 ? "producto encontrado" : "productos encontrados"}`
+                  : ""}
+              </p>
+            </form>
+          )}
+
+>>>>>>> 3724c07785367fad60b1b6a3244da63430b5c1f8
           {/* Grid de Productos */}
           {!enModoEdicion && !hayProductosVisibles && !error && (
             <p className="rounded-2xl border border-border bg-surface p-6 text-sm text-neutral-muted">
@@ -394,6 +458,7 @@ export function TiendaManager({ initialConfig, products: serverProducts, asociac
             {(enModoEdicion ? productos : productosFiltrados).map((product, index) => {
               if (!enModoEdicion && (product.oculto || !(product.stock > 0))) return null;
               if (!enModoEdicion && !coincideAsociacion(product)) return null;
+              if (!coincideBusqueda(product)) return null;
 
               const imageSrc =
                 product.fotos?.[0] || "/placeholders/product-queso-fresco.svg";

@@ -1,44 +1,35 @@
-import { contentPermission } from "@/lib/server/contentPermission";
 import { NextResponse } from "next/server";
-import { obtenerPaginaRecetas, guardarPaginaRecetas, RecetaEditable } from "@/lib/db/recetasRepo";
 import { validateRecipesPayload } from "@/lib/adminPayloadValidation";
+import { BackendError, backendCall, jsonError, sameOriginError, uploadEmbeddedImages } from "@/lib/server/backend";
+import { aRecetaEditable, obtenerPaginaRecetas } from "@/lib/server/recipesRepo";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   try {
-    const { searchParams } = new URL(request.url);
-    const soloPublicadas = searchParams.get("publico") === "true";
-    const data = obtenerPaginaRecetas(soloPublicadas);
-    return NextResponse.json(data);
+    const soloPublicadas = new URL(request.url).searchParams.get("publico") === "true";
+    return NextResponse.json(await obtenerPaginaRecetas(soloPublicadas));
   } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : "Error al obtener las recetas";
-    return NextResponse.json({ error: msg }, { status: 500 });
+    return jsonError(err instanceof Error ? err.message : "Error al obtener las recetas", 500);
   }
 }
 
 export async function POST(request: Request) {
-  const denied = contentPermission(request);
+  const denied = sameOriginError(request);
   if (denied) return denied;
-
   try {
     const body = await request.json();
     const validationError = validateRecipesPayload(body);
-    if (validationError) return NextResponse.json({ error: validationError }, { status: 400 });
-
-    if (!body || typeof body !== "object") {
-      return NextResponse.json({ error: "Formato de datos no válido." }, { status: 400 });
-    }
+    if (validationError) return jsonError(validationError, 400);
+    if (!body || typeof body !== "object") return jsonError("Formato de datos no válido.", 400);
 
     const { config, recetas, publicar } = body;
-
     const safeConfig = {
       eyebrow: typeof config?.eyebrow === "string" ? config.eyebrow.trim() : "Gastronomía Andina",
       titulo: typeof config?.titulo === "string" && config.titulo.trim() ? config.titulo.trim() : "Recetas Tradicionales",
       subtitulo: typeof config?.subtitulo === "string" ? config.subtitulo.trim() : "",
     };
-
-    const safeRecetas: RecetaEditable[] = Array.isArray(recetas)
+    const safeRecetas = await uploadEmbeddedImages(request, Array.isArray(recetas)
       ? recetas.map((r, i) => ({
           id: typeof r.id === "string" && r.id ? r.id : `receta-${Date.now()}-${i}`,
           slug: typeof r.slug === "string" ? r.slug : undefined,
@@ -53,22 +44,17 @@ export async function POST(request: Request) {
           pasos: Array.isArray(r.pasos) ? r.pasos.map((p: unknown) => String(p)).filter(Boolean) : [],
           orden: typeof r.orden === "number" ? r.orden : i,
           publicado: r.publicado !== false,
-          creado_en: r.creado_en,
-          actualizado_en: r.actualizado_en,
         }))
-      : [];
+      : []);
 
-    const resultado = guardarPaginaRecetas({
-      config: safeConfig,
-      recetas: safeRecetas,
-      publicar: Boolean(publicar),
+    const saved = await backendCall<{ success: boolean; data: { config: typeof safeConfig; recetas: Parameters<typeof aRecetaEditable>[0][] } }>("/admin/recetas", {
+      body: { config: safeConfig, recetas: safeRecetas, ...(publicar !== undefined ? { publicar: Boolean(publicar) } : {}) },
+      cookie: request.headers.get("cookie"), origin: request.headers.get("origin") || new URL(process.env.APP_ORIGIN || request.url).origin,
     });
-
-    return NextResponse.json({ success: true, data: resultado });
+    return NextResponse.json({ success: true, data: { config: saved.data.config, recetas: saved.data.recetas.map(aRecetaEditable) } });
   } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : "Error al guardar los cambios en recetas";
+    if (err instanceof BackendError) return jsonError(err.message, err.status);
     console.error("[api/admin/recetas] Error:", err);
-    return NextResponse.json({ error: msg }, { status: 500 });
+    return jsonError(err instanceof Error ? err.message : "Error al guardar los cambios en recetas", 500);
   }
 }
-

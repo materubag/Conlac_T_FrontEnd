@@ -12,7 +12,7 @@ import { TrustSection } from "./TrustSection";
 import { FeaturedProducts } from "./FeaturedProducts";
 import { CategoryAccessCards } from "./CategoryAccessCards";
 import { TestimonialsSection } from "./TestimonialsSection";
-import type { PaginaEditableConfig } from "@/lib/db/paginasRepo";
+import type { PaginaEditableConfig } from "@/lib/server/pagesRepo";
 import type { HomeContent, HomeAccessCard, HomeTestimonial, HomeSectionKey } from "@/types/home";
 import type { Producto } from "@/types";
 

@@ -1,6 +1,6 @@
 import React from "react";
 import type { Metadata } from "next";
-import { obtenerPaginaConfig } from "@/lib/db/paginasRepo";
+import { obtenerPaginaConfig } from "@/lib/server/pagesRepo";
 import { nosotrosDefaults } from "@/lib/nosotrosDefaults";
 import { NosotrosManager, type NosotrosContenido } from "@/components/paginas/NosotrosManager";
 
@@ -11,8 +11,8 @@ export const metadata: Metadata = {
   description: "Historia, valores y misión del Consorcio de Lácteos de Tungurahua (CONLAC-T).",
 };
 
-export default function NosotrosPage() {
-  const data = obtenerPaginaConfig<NosotrosContenido>("nosotros", nosotrosDefaults);
+export default async function NosotrosPage() {
+  const data = await obtenerPaginaConfig<NosotrosContenido>("nosotros", nosotrosDefaults);
 
   return <NosotrosManager initialData={data} />;
 }

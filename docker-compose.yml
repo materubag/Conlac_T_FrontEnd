@@ -5,16 +5,6 @@
 #   docker compose logs -f frontend     # ver registros
 #   docker compose down                 # detener
 #
-# Por defecto arranca en modo autónomo (sin backend): el sitio sirve su catálogo
-# local y todas las secciones se ven completas. Para conectarlo a un backend,
-# define BACKEND_URL antes de construir, por ejemplo:
-#
-#   BACKEND_URL=https://api.midominio.com/api docker compose up -d --build
-#
-# OJO: BACKEND_URL se incrusta durante el BUILD. Cambiarlo exige reconstruir
-# con --build; reiniciar el contenedor no basta.
-# ==============================================================================
-
 services:
   frontend:
     build:
@@ -34,11 +24,5 @@ services:
       - "${PORT:-3000}:3000"
     environment:
       # Solo lado servidor; no se incrusta en el bundle del navegador.
-      BACKEND_API_URL: ${BACKEND_URL:-}
-      CONTENT_DB_DIR: /app/data
-    volumes:
-      # Persiste la base SQLite de contenidos entre despliegues.
-      - contenidos-db:/app/data
-
-volumes:
-  contenidos-db:
+      BACKEND_API_URL: ${BACKEND_URL:-http://host.docker.internal:8080/api}
+      APP_ORIGIN: ${APP_URL:-http://localhost:3000}

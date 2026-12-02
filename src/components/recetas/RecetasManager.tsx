@@ -12,7 +12,7 @@ import { ChefHatIcon, ArrowRightIcon } from "@/components/ui/Icons";
 import { EditableField } from "@/components/admin/EditableField";
 import { AdminPageBar } from "@/components/admin/AdminPageBar";
 import { getVideoEmbedUrl } from "@/lib/utils";
-import type { PaginaRecetasData, RecetaEditable } from "@/lib/db/recetasRepo";
+import type { PaginaRecetasData, RecetaEditable } from "@/lib/server/recipesRepo";
 
 interface RecetasManagerProps {
   initialData: PaginaRecetasData;
@@ -54,7 +54,7 @@ export function RecetasManager({ initialData }: RecetasManagerProps) {
     }, 2800);
   };
 
-  // Guardar cambios en SQLite (unificado, publica automáticamente)
+  // Guardar cambios en PostgreSQL (unificado, publica automáticamente)
   const guardarCambios = async () => {
     setIsSaving(true);
     try {

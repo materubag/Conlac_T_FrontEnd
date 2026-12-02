@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getRecipe } from "@/services/recipes/recipeService";
 import { recetasMock } from "@/lib/data";
-import { obtenerRecetaPorIdOSlug } from "@/lib/db/recetasRepo";
+import { obtenerRecetaPorIdOSlug } from "@/lib/server/recipesRepo";
 import { Container } from "@/components/ui/Container";
 import { Badge } from "@/components/ui/Badge";
 import { ChefHatIcon } from "@/components/ui/Icons";
@@ -20,9 +20,9 @@ interface Props {
 async function fetchRecipeDetail(
   slug: string
 ): Promise<RecipeResponse | null> {
-  // 1. Consultar almacén local SQLite de recetas editables
+  // 1. Consultar almacén local PostgreSQL de recetas editables
   try {
-    const local = obtenerRecetaPorIdOSlug(slug);
+    const local = await obtenerRecetaPorIdOSlug(slug);
     if (local) {
       return {
         id: local.id,
@@ -40,7 +40,7 @@ async function fetchRecipeDetail(
       };
     }
   } catch {
-    // Si falla consulta a SQLite, continuar al fallback
+    // Si falla consulta a PostgreSQL, continuar al fallback
   }
 
   // 2. Consultar backend Spring Boot si está disponible
