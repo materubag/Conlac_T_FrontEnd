@@ -17,7 +17,6 @@ export interface StoredAccount {
 
 const SYSTEM_ACCOUNTS: StoredAccount[] = [
   { id: "d1000000-0000-0000-0000-000000000001", fullName: "Administrador CONLAC-T", email: "admin@conlact.org", passwordHash: "AdminConlact2026*", role: "admin", createdAt: "2026-01-01T00:00:00.000Z", authProvider: "local" },
-  { id: "c2000000-0000-0000-0000-000000000002", fullName: "Cliente Frecuente Pilahuín", email: "cliente@conlact.org", passwordHash: "ClienteConlact2026*", role: "customer", createdAt: "2026-01-01T00:00:00.000Z", authProvider: "local" },
 ];
 
 export function getStoredAccounts(storage: AccountStorage = localStorage): StoredAccount[] {

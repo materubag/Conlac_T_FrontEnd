@@ -1,15 +1,15 @@
 # Debian con Docker: entrada pública en 3079
 
-Configuración revisada el 16/11/2026. Cuentas, edición, nuevos pedidos, estados y stock usan Next + SQLite; Nodemailer envía correo de cuentas y notificaciones de pedidos. Java + PostgreSQL conservan consultas de pedidos anteriores y lecturas de contenido todavía no migrado. No se conectan las cuentas SQLite a los controllers privados Java.
+El **backend (Spring Boot)** es el dueño de cuentas, pedidos, stock, catálogo, contenido editable e imágenes; Next.js solo sirve las pantallas y reenvía las peticiones del navegador al backend por la red interna. El backend envía todos los correos.
 
-Para actualizar desde el primer despliegue, leer [Pedidos SQLite e imágenes](PEDIDOS_SQLITE.md) antes de arrancar la nueva imagen. Incluye respaldo, migración automática de imágenes y configuración de la cuenta bancaria.
+Consulta [Pedidos, stock e imágenes](PEDIDOS.md) para la operación de estas funciones.
 
 ## Qué se aloja
 
 | Servicio | Puerto interno | Datos |
 | --- | --- | --- |
-| Next.js | 3000 | Volumen `sqlite-data`, montado en `/app/data` |
-| Spring Boot / Java 25 | 8080 | PostgreSQL; SMTP operativo y Storage/JWT del proyecto Supabase |
+| Next.js | 3000 | Sin base de datos propia |
+| Spring Boot / Java 25 | 8080 | PostgreSQL; SMTP, y Storage/JWT/login del proyecto Supabase |
 | PostgreSQL 16 | 5432 | Volumen `postgres-data` |
 | Nginx de entrada | 80 | Se publica como **3079** en Debian |
 
@@ -18,13 +18,11 @@ El túnel existente sigue enviando tráfico al puerto **3079** del servidor. No 
 Rutas públicas:
 
 - `https://TU_DOMINIO/` → Next.
-- `https://TU_DOMINIO/api/auth/...` y `/api/admin/...` → handlers actuales de Next, con SQLite.
-- `https://TU_DOMINIO/api/pedidos` → creación de pedidos en SQLite; consulta pública solo en `/api/pedidos/{UUID}`.
-- `/api/admin/pedidos` → gestión SQLite exclusiva de administradores.
-- Las lecturas de pedidos anteriores se realizan internamente desde Next a Java. Las rutas públicas antiguas `/backend/api/orders` y `/backend/api/pedidos` quedan bloqueadas, incluida la búsqueda incremental.
-- Autenticación/admin Java, webhooks y Actuator no se publican mediante este proxy. El webhook de tarjetas descartado queda inaccesible desde esta entrada.
+- `https://TU_DOMINIO/api/...` → Next, que solo reenvía una lista cerrada de rutas al backend (auth, pedidos, banco, imágenes y administración).
+- `/backend/api/...` → lecturas públicas del backend (productos, asociaciones, recetas, etc.). Nginx bloquea ahí `auth`, `admin`, `orders`, `pedidos` y `media`: el navegador debe usar siempre `/api/...` de Next.
+- Actuator no se publica por este proxy.
 
-Solo se publica el puerto 3079; los otros tres servicios se comunican por la red privada de Compose. `BIND_IP=0.0.0.0` permite el acceso del túnel mediante la IP de Debian. Si tu cloudflared usa red de host y llega por loopback, puedes limitarlo a `127.0.0.1`. Si 3079 queda accesible fuera del túnel, restringir ese acceso con la política de red apropiada para tu servidor.
+Solo se publica el puerto 3079; los otros tres servicios se comunican por la red privada de Compose (`172.28.0.0/24`; Next tiene la IP fija `172.28.0.10`, que el backend usa como único proxy de confianza para conocer la IP real del visitante en el límite de intentos de acceso). `BIND_IP=0.0.0.0` permite el acceso del túnel mediante la IP de Debian. Si tu cloudflared usa red de host y llega por loopback, puedes limitarlo a `127.0.0.1`. Si 3079 queda accesible fuera del túnel, restringir ese acceso con la política de red apropiada para tu servidor.
 
 ## 1. Publicar primero los cambios desde tu equipo de desarrollo
 
@@ -66,9 +64,10 @@ Obligatorio reemplazar los ejemplos:
 - `APP_ORIGIN`: tu URL pública HTTPS existente, **sin barra final y sin :3079** cuando Cloudflare sirve el dominio por HTTPS normal. Ejemplo de forma: `https://conlact.midominio.com`.
 - `FRONT_PORT=3079` y número real de WhatsApp.
 - `POSTGRES_PASSWORD`: contraseña nueva y larga. Puedes generarla con `openssl rand -hex 32` y pegarla entre comillas simples.
-- Proyecto, anon key y **service role key nueva** de Supabase. Java aún inicializa sus componentes JWT/Storage con esa configuración; no es el mecanismo de login de SQLite. Con clave pública JWT vacía, intenta resolver JWKS del proyecto al iniciar. Si no es resoluble, pedir al equipo la clave pública válida; no usar un secreto JWT de demostración para esconder el error.
-- SMTP válido: `SMTP_HOST`, puerto, usuario, contraseña de aplicación nueva y remitentes. Next usa `SMTP_FROM`; Java usa `MAIL_FROM`, `MAIL_FROM_NAME`, `MAIL_ADMIN_RECIPIENT` y `MAIL_ENABLED`.
-- Admin inicial: email real al que tengas acceso y clave larga con letra/número. Solo aplica si la tabla local de cuentas todavía está vacía. Importar una SQLite anterior conserva las cuentas y claves anteriores; estas variables no las sobrescriben.
+- Proyecto, anon key y **service role key nueva** de Supabase. El backend las usa para el login, los JWT y el Storage de fotos. Con clave pública JWT vacía, intenta resolver JWKS del proyecto al iniciar. Si no es resoluble, pedir al equipo la clave pública válida; no usar un secreto JWT de demostración para esconder el error.
+- SMTP válido: `SMTP_HOST`, puerto, usuario, contraseña de aplicación nueva y remitentes (`MAIL_FROM`, `MAIL_FROM_NAME`, `MAIL_ADMIN_RECIPIENT`, `MAIL_ENABLED`).
+- `COOKIE_SECURE=true` (por defecto): la cookie de sesión solo viaja por HTTPS.
+- La cuenta administradora no se crea con variables de entorno: debe existir en Supabase Auth y en la tabla `profiles` con rol `admin`.
 
 Para SMTP 587 se usan STARTTLS/auth; para 465 adaptar `SMTP_PORT`, `SMTP_SSL_ENABLED=true`, `SMTP_STARTTLS_ENABLED=false`. No usar las credenciales que se compartieron en chats o quedaron en respaldos del código: rotarlas primero. No copiar claves secretas a variables `NEXT_PUBLIC_*`.
 
@@ -91,7 +90,7 @@ docker compose ps
 
 El primer build descarga dependencias Node y Maven e imágenes; puede tardar varios minutos y necesita memoria/disco suficientes. No es una garantía de despliegue en cinco minutos.
 
-El PostgreSQL de esta configuración es **una base nueva local en Debian**, no la BD remota de Supabase. En su primer arranque ejecuta `docker/init/00..06` y la migración de outbox/perfiles como script 07. No vuelvas a ejecutar el modelo base sobre un volumen que ya tiene datos. Los scripts de inicialización no se vuelven a aplicar al reiniciar un volumen existente; futuros cambios requieren migraciones revisadas.
+El PostgreSQL de esta configuración es **una base nueva local en Debian**, no la BD remota de Supabase. En su primer arranque ejecuta `docker/init/00..06` del backend y las migraciones `20261115_email_outbox_and_profiles`, `20261201_order_idempotency` y `20261201_commerce_settings_and_media`. Los scripts de inicialización no se vuelven a aplicar al reiniciar un volumen existente: si ya hay datos, aplica solo las migraciones nuevas (sección 6).
 
 La compatibilidad SQL `auth`/`storage` de esos scripts no instala Supabase Auth ni Storage HTTP. Las fotos públicas guardadas como URLs de Supabase necesitan que el proyecto/buckets remotos sigan disponibles. El inventario de esta base nueva tampoco importa automáticamente el inventario de la BD remota.
 
@@ -107,71 +106,30 @@ docker compose exec -T backend curl -fsS http://127.0.0.1:8080/actuator/health
 docker compose logs --tail=100 postgres backend frontend proxy
 ```
 
-Prueba también el dominio público con HTTPS; cookies de gestión en producción son Secure y no funcionan de la misma manera entrando por HTTP a la IP. Probar login, OTP, correo nuevo, una compra controlada y su seguimiento. Un healthcheck sano no demuestra envío SMTP, consistencia de stock o integración de todas las pantallas.
+Prueba también el dominio público con HTTPS; cookies de gestión en producción son Secure y no funcionan de la misma manera entrando por HTTP a la IP. Probar login, recuperación de contraseña, correo nuevo, una compra controlada y su seguimiento. Un healthcheck sano no demuestra envío SMTP, consistencia de stock o integración de todas las pantallas.
 
 Si aparece 502, verificar primero `docker compose ps` y logs de backend/frontend. No publiques Actuator completo para resolverlo; usa el comando interno anterior. No compartas logs que incluyan secretos o datos de compradores.
 
-## 6. Llevar la SQLite que editaste en Windows (opcional, antes de usar producción)
+## 6. Aplicar migraciones nuevas en un volumen existente
 
-Los datos locales no están en Git ni en la imagen. Si no se importan, las páginas usarán sus defaults y las cuentas iniciales de un almacén nuevo. Para conservar tus textos y cuentas, generar un snapshot consistente con SQLite, no copiar solo un `.db` abierto ignorando su WAL.
-
-En Windows, con Node actual compatible con la API `backup`, desde `Conlac_T_FrontEnd`:
-
-```powershell
-node -e "const {DatabaseSync,backup}=require('node:sqlite'); const db=new DatabaseSync('data/contenidos.db',{readOnly:true}); backup(db,'.next/contenidos-export.db').then(()=>db.close()).catch(e=>{db.close();console.error(e.message);process.exitCode=1});"
-```
-
-Crear destino en Debian:
+Un volumen nuevo aplica todo automáticamente. Si el volumen ya existe, ejecuta solo las migraciones nuevas del backend (son idempotentes), antes de recrear los servicios:
 
 ```bash
-cd /opt/docker/conlact/Conlac_T_FrontEnd/deploy/debian
-mkdir -p import
-chmod 700 import
+for f in 20261201_order_idempotency.sql 20261201_commerce_settings_and_media.sql; do
+  docker compose exec -T postgres sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < ../../../conlact-backend/supabase/migrations/$f
+done
 ```
-
-Subir desde Windows, reemplazando usuario y host:
-
-```powershell
-scp .next/contenidos-export.db USUARIO@IP_DEBIAN:/opt/docker/conlact/Conlac_T_FrontEnd/deploy/debian/import/contenidos.db
-```
-
-Después de `docker compose build` y **antes del primer `up`**, importar únicamente si el volumen no tiene ya una base:
-
-```bash
-docker compose run --rm --no-deps --user 0 \
-  -v "$PWD/import:/import:ro" frontend sh -ec '
-    test -s /import/contenidos.db
-    if test -e /app/data/contenidos.db; then
-      echo "La base destino ya existe. No se sobrescribio. Haz un respaldo y planifica la restauracion."
-      exit 1
-    fi
-    cp /import/contenidos.db /app/data/contenidos.db
-    chown 1001:1001 /app/data/contenidos.db
-    chmod 600 /app/data/contenidos.db
-  '
-docker compose up -d --wait --wait-timeout 300
-```
-
-Si ya arrancaste y se creó una SQLite, este comando se niega a sustituirla. No reemplazar una BD de producción sin detener sus escritores, respaldar y planificar el corte. No copiar al servidor archivos `-wal/-shm` de forma aislada. Las rutas de imágenes locales necesitan también sus archivos de `public`; las URL remotas siguen dependiendo de su alojamiento. No entregar una cuenta de demostración como credencial de producción.
 
 ## 7. Respaldos
 
-Desde Debian, respaldos privados antes de actualizar o migrar:
+Respalda PostgreSQL antes de actualizar.
 
 ```bash
 umask 077
 mkdir -p backups
 stamp=$(date +%Y%m%d-%H%M%S)
-
-docker compose exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' \
-  > "backups/postgres-$stamp.dump"
-
-docker compose exec -T -e SNAPSHOT="/tmp/contenidos-$stamp.db" frontend \
-  node -e 'const {DatabaseSync,backup}=require("node:sqlite"); const db=new DatabaseSync("/app/data/contenidos.db",{readOnly:true}); backup(db,process.env.SNAPSHOT).then(()=>db.close()).catch(e=>{db.close();console.error(e.message);process.exitCode=1});'
-docker compose cp "frontend:/tmp/contenidos-$stamp.db" "backups/contenidos-$stamp.db"
+docker compose exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > "backups/postgres-$stamp.dump"
 ```
-
-Comprobar que ambos comandos terminan correctamente y guardar otra copia fuera del servidor; ensayar restauración en una base de prueba. Estos comandos no establecen por sí mismos una política diaria: programarla tras validar el proceso. Los backups contienen cuentas y datos privados; no subirlos a Git.
 
 ## 8. Actualizaciones
 
@@ -199,11 +157,9 @@ No ejecutar `docker compose down -v`, `docker volume prune` ni borrar volúmenes
 
 Esta configuración pone las dependencias necesarias a disposición del código actual. No convierte automáticamente el proyecto en un MVP terminado:
 
-- Los nuevos pedidos usan el catálogo y stock SQLite, sin variantes de respaldo ni precios confiados al navegador. Los anteriores de PostgreSQL no se importan ni se gestionan automáticamente en SQLite.
-- Las cuentas de Next permanecen en SQLite; las de Java/Supabase son otra autoridad. El proxy no expone los nuevos endpoints privados Java precisamente para no mezclarlas accidentalmente.
-- El webhook descartado de pagos está bloqueado en esta entrada. No publicar 8080 directamente ni crear otro túnel que lo exponga sin corregir ese handler.
-- Los pagos por transferencia se verifican manualmente. Configurar la cuenta real desde Gestión de pedidos; el checkout muestra una advertencia mientras conserve los datos de ejemplo. Probar el flujo operativo y SMTP en el servidor antes de recibir pagos.
-- El Compose no es una migración de un PostgreSQL existente, no instala Supabase completo y no provisiona buckets remotos.
-- En el proxy se reemplaza X-Forwarded-For por su peer; con cloudflared puede agrupar varios usuarios bajo una IP para rate limiting. Antes de tráfico real configurar la IP original de Cloudflare solo desde proxies/redes confiables; no confiar en un encabezado arbitrario de Internet.
+- Los pedidos usan el catálogo y el stock del backend, sin precios confiados al navegador.
+- No hay pasarela de pagos: las transferencias se verifican manualmente. Configurar la cuenta real desde Gestión de pedidos; el checkout muestra una advertencia mientras conserve los datos de ejemplo. Probar el flujo operativo y SMTP en el servidor antes de recibir pagos.
+- El Compose no es una migración de un PostgreSQL existente, no instala Supabase completo y no provisiona buckets remotos. Las fotos de producto se guardan en el bucket de Supabase configurado, que debe existir.
+- Los datos que existían en el esquema `conlact_frontend` (cuentas, contenido, pedidos) no se migran automáticamente a las tablas del backend.
 
 El Compose se valida con `docker compose --env-file .env.example config --quiet`. La ejecución real, build, SMTP, DNS y migraciones deben comprobarse en Debian con los valores del entorno; no se ejecutaron contenedores contra tu servidor desde esta entrega.

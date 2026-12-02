@@ -47,7 +47,7 @@ export const Footer: React.FC = () => {
 
   const [cfg, setCfg] = useState<FooterConfig>(defaultFooterConfig);
 
-  // Cargar configuración guardada desde SQLite
+  // Cargar configuración guardada desde PostgreSQL
   useEffect(() => {
     fetch("/api/admin/paginas/footer")
       .then((res) => {
@@ -90,7 +90,7 @@ export const Footer: React.FC = () => {
 
       if (!res.ok) throw new Error(await adminResponseError(res));
       setIsDirty(false);
-      mostrarToast("Pie de página guardado en SQLite");
+      mostrarToast("Pie de página guardado");
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : "Error al guardar los cambios";
       console.error(err);

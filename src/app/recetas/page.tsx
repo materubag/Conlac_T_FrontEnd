@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { obtenerPaginaRecetas } from "@/lib/db/recetasRepo";
+import { obtenerPaginaRecetas } from "@/lib/server/recipesRepo";
 import { RecetasManager } from "@/components/recetas/RecetasManager";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 };
 
 export default async function RecetasPage() {
-  const data = obtenerPaginaRecetas(false);
+  const data = await obtenerPaginaRecetas(false);
 
   return <RecetasManager initialData={data} />;
 }

@@ -55,6 +55,19 @@ npm run start
 
 ---
 
+## Datos y backend
+
+El frontend no tiene base de datos propia: cuentas, pedidos, stock, catálogo, contenido editable e imágenes viven en el backend (Spring Boot + PostgreSQL). Next.js reenvía las peticiones del navegador al backend mediante `/api/...` (lista cerrada de rutas en `src/app/api/[...path]/route.ts`) y lee el contenido en el servidor con `BACKEND_API_URL`.
+
+Para desarrollar, levanta el backend (`conlact-backend`, puerto 8080) y define en `.env`:
+
+```bash
+BACKEND_API_URL=http://localhost:8080/api
+APP_ORIGIN=http://localhost:3000   # debe estar en CORS_ALLOWED_ORIGINS del backend
+```
+
+Después `npm run dev`. Las pruebas del frontend se ejecutan con `node --test scripts/*.test.cjs`.
+
 ## 5. Variables de Entorno
 
 El proyecto incluye una plantilla `.env.example` con valores por defecto seguros:

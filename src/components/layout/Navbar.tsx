@@ -289,15 +289,6 @@ export const Navbar: React.FC = () => {
                   Mi Cuenta
                 </Button>
                 <Button
-                  href="/mis-pedidos"
-                  variant="outlined"
-                  size="md"
-                  fullWidth
-                  onClick={() => setIsMobileMenuOpen(false)}
-                >
-                  Mis Pedidos
-                </Button>
-                <Button
                   variant="ghost"
                   size="sm"
                   fullWidth

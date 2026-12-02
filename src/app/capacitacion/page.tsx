@@ -1,6 +1,6 @@
 import React from "react";
 import type { Metadata } from "next";
-import { listarSecciones } from "@/lib/db/contenidoRepo";
+import { listarSecciones } from "@/lib/server/trainingRepo";
 import { Container } from "@/components/ui/Container";
 import { Badge } from "@/components/ui/Badge";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 
 export default async function CapacitacionPage() {
   // Solo secciones y materiales marcados como publicados.
-  const secciones = listarSecciones(true).filter((s) => s.contenidos.length > 0);
+  const secciones = (await listarSecciones()).filter((s) => s.contenidos.length > 0);
 
   return (
     <div className="py-12 sm:py-16 bg-background">

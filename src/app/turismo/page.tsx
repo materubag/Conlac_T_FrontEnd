@@ -1,7 +1,7 @@
 import React from "react";
 import type { Metadata } from "next";
 import { atractivosMock } from "@/lib/data";
-import { obtenerPaginaConfig } from "@/lib/db/paginasRepo";
+import { obtenerPaginaConfig } from "@/lib/server/pagesRepo";
 import {
   TurismoManager,
   type TurismoContenido,
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
     "Rutas agroecológicas y parajes andinos en Pilahuín, faldas del Chimborazo y Carihuairazo.",
 };
 
-export default function TurismoPage() {
+export default async function TurismoPage() {
   const defaultAttractions: AtractivoEditable[] = atractivosMock.map((a, i) => ({
     id: a.id,
     nombre: a.nombre,
@@ -29,7 +29,7 @@ export default function TurismoPage() {
     video_url: i === 0 ? "https://www.youtube.com/watch?v=s5Rsw9hR278" : null,
   }));
 
-  const data = obtenerPaginaConfig<TurismoContenido>("turismo", {
+  const data = await obtenerPaginaConfig<TurismoContenido>("turismo", {
     eyebrow: "Experiencias Andinas",
     titulo: "Turismo Comunitario en Pilahuín",
     subtitulo:

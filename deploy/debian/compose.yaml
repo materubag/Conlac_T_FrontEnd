@@ -18,8 +18,10 @@ services:
       - ../../../conlact-backend/docker/init/05_extend_testimonials.sql:/docker-entrypoint-initdb.d/05_extend_testimonials.sql:ro
       - ../../../conlact-backend/docker/init/06_cms_and_editorial_content.sql:/docker-entrypoint-initdb.d/06_cms_and_editorial_content.sql:ro
       - ../../../conlact-backend/supabase/migrations/20261115_email_outbox_and_profiles.sql:/docker-entrypoint-initdb.d/07_email_outbox_and_profiles.sql:ro
+      - ../../../conlact-backend/supabase/migrations/20261201_order_idempotency.sql:/docker-entrypoint-initdb.d/08_order_idempotency.sql:ro
+      - ../../../conlact-backend/supabase/migrations/20261201_commerce_settings_and_media.sql:/docker-entrypoint-initdb.d/09_commerce_settings_and_media.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      test: ["CMD-SHELL", 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
       interval: 5s
       timeout: 5s
       retries: 20
@@ -60,6 +62,10 @@ services:
       SMTP_AUTH: ${SMTP_AUTH:-true}
       SMTP_STARTTLS_ENABLED: ${SMTP_STARTTLS_ENABLED:-true}
       SMTP_SSL_ENABLED: ${SMTP_SSL_ENABLED:-false}
+      # La sesión viaja por HTTPS (túnel): la cookie debe ser Secure aunque Next hable HTTP con el backend.
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      # Solo Next puede indicar la IP real del visitante (para el límite de intentos de acceso).
+      AUTH_TRUSTED_PROXIES: 172.28.0.10
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/actuator/health >/dev/null || exit 1"]
       interval: 15s
@@ -78,23 +84,18 @@ services:
         NEXT_PUBLIC_APP_NAME: CONLAC-T
         NEXT_PUBLIC_WHATSAPP_NUMBER: ${WHATSAPP_NUMBER:?Configura WHATSAPP_NUMBER}
     restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
     environment:
       NODE_ENV: production
       PORT: "3000"
       HOSTNAME: 0.0.0.0
       BACKEND_API_URL: http://backend:8080/api
-      CONTENT_DB_DIR: /app/data
       APP_ORIGIN: ${APP_ORIGIN:?Configura APP_ORIGIN}
-      SMTP_HOST: ${SMTP_HOST}
-      SMTP_PORT: ${SMTP_PORT:-587}
-      SMTP_USERNAME: ${SMTP_USERNAME}
-      SMTP_PASSWORD: ${SMTP_PASSWORD}
-      SMTP_FROM: ${SMTP_FROM:?Configura SMTP_FROM}
-      INITIAL_ADMIN_EMAIL: ${INITIAL_ADMIN_EMAIL:?Configura INITIAL_ADMIN_EMAIL}
-      INITIAL_ADMIN_PASSWORD: ${INITIAL_ADMIN_PASSWORD:?Configura INITIAL_ADMIN_PASSWORD}
-    volumes:
-      - sqlite-data:/app/data
-    networks: [app]
+    networks:
+      app:
+        ipv4_address: 172.28.0.10
 
   proxy:
     image: nginx:stable-alpine
@@ -117,8 +118,10 @@ services:
 
 volumes:
   postgres-data:
-  sqlite-data:
 
 networks:
   app:
     driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24

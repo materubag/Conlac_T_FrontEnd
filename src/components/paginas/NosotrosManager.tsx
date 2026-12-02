@@ -13,7 +13,7 @@ import {
 import { useAuth } from "@/context/AuthContext";
 import { AdminBadgeHelp, AdminPageBar } from "@/components/admin/AdminPageBar";
 import { EditableField } from "@/components/admin/EditableField";
-import type { PaginaEditableConfig } from "@/lib/db/paginasRepo";
+import type { PaginaEditableConfig } from "@/lib/server/pagesRepo";
 
 export interface TestimonioItem {
   quote: string;

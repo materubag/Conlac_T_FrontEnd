@@ -282,12 +282,12 @@ export interface ThemeConfig {
 // 3. TIPOS DE AUTENTICACIÓN Y PERFIL DE USUARIO
 // ============================================================
 
-export type UserRole = "admin" | "editor" | "customer";
+export type UserRole = "admin" | "editor";
 
 export interface UserProfile {
   id: string; // UUID de auth.users / profiles
   full_name: string;
-  role: UserRole;
+  role: UserRole | null;
   is_active: boolean;
   email?: string;
   phone?: string;

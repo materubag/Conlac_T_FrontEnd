@@ -10,7 +10,7 @@ import { ProductCard } from "@/components/home/ProductCard";
 import { useAuth } from "@/context/AuthContext";
 import { AdminBadgeHelp, AdminPageBar } from "@/components/admin/AdminPageBar";
 import { EditableField } from "@/components/admin/EditableField";
-import type { PaginaEditableConfig } from "@/lib/db/paginasRepo";
+import type { PaginaEditableConfig } from "@/lib/server/pagesRepo";
 import type { Producto, Asociacion } from "@/types";
 
 export interface TiendaContenido {
@@ -41,7 +41,7 @@ export function TiendaManager({ initialConfig, products: serverProducts, asociac
       : initialConfig.subtitulo
   );
 
-  // Inicializar productos desde SQLite si existen, o desde el fallback del servidor
+  // Inicializar productos desde PostgreSQL si existen, o desde el fallback del servidor
   const [productos, setProductos] = useState<Producto[]>(() => {
     if (initialConfig.contenido?.productos && initialConfig.contenido.productos.length > 0) {
       return initialConfig.contenido.productos;
@@ -82,7 +82,7 @@ export function TiendaManager({ initialConfig, products: serverProducts, asociac
       setRevision(saved.data.actualizado_en);
       setProductos(saved.data.contenido.productos ?? []);
       setIsDirty(false);
-      mostrarToast("Catálogo y productos guardados en SQLite");
+      mostrarToast("Catálogo y productos guardados");
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : "Error al guardar los cambios";
       console.error(err);

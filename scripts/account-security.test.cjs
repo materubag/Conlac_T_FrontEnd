@@ -69,7 +69,7 @@ test('contraseña actual incorrecta, correo repetido y dirección reservada no a
   assert.deepEqual(snapshot(context.storage),before);
   local.saveStoredAccount({...customer(),id:'otra-persona',email:'ocupado@example.test'},context.storage);
   const withOther = snapshot(context.storage);
-  for(const email of ['ocupado@example.test','admin@conlact.org','cliente@conlact.org']) {
+  for(const email of ['ocupado@example.test','admin@conlact.org']) {
     assert.equal((await security.updateAccountCredentials({kind:'email',email,currentPassword:'Anterior123!'},context)).success,false);
     assert.deepEqual(snapshot(context.storage),withOther);
   }
