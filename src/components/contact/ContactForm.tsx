@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { sendContactMessage } from "@/services/contacto/contactService";
 import type { ContactMessageRequest } from "@/types";
@@ -208,9 +209,15 @@ export const ContactForm: React.FC = () => {
             onChange={handleChange}
             className="h-4 w-4 rounded border-border text-primary focus:ring-tertiary"
           />
-          <label htmlFor="privacy_accepted" className="text-xs text-neutral-muted">
-            Acepto que los datos provistos sean procesados por CONLAC-T para coordinar la respuesta.
-          </label>
+          <div className="text-xs text-neutral-muted">
+            <label htmlFor="privacy_accepted">
+              Acepto que los datos provistos sean procesados por CONLAC-T para coordinar la respuesta.
+            </label>{" "}
+            <Link href="/privacidad" className="rounded-sm font-medium text-primary! underline! underline-offset-2 focus-visible:ring-2 focus-visible:ring-primary">
+              Política de privacidad
+            </Link>
+            .
+          </div>
         </div>
 
         {/* Botón enviar */}

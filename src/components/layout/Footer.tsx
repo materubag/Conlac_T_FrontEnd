@@ -386,17 +386,17 @@ export const Footer: React.FC = () => {
             />
           </div>
 
-          <div className="flex items-center gap-6">
+          <nav aria-label="Información legal" className="flex flex-wrap items-center justify-center gap-x-6 gap-y-1 sm:justify-end">
             {FOOTER_NAV_SECTIONS.legal.map((item) => (
               <Link
                 key={item.name}
                 href={item.href}
-                className="hover:text-[#D4A373] transition-colors"
+                className="inline-flex min-h-7 items-center rounded-sm text-[#F8F4E9]/75! transition-colors hover:text-[#D4A373]! focus-visible:ring-2 focus-visible:ring-tertiary"
               >
                 {item.name}
               </Link>
             ))}
-          </div>
+          </nav>
         </div>
       </Container>
     </footer>
