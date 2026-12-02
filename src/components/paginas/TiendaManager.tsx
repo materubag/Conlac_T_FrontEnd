@@ -47,6 +47,10 @@ export function TiendaManager({ initialConfig, products: serverProducts, asociac
     }
     return serverProducts;
   });
+  const [filtroAsociacion, setFiltroAsociacion] = useState("");
+  const [filtroCategoria, setFiltroCategoria] = useState("");
+  const [precioMin, setPrecioMin] = useState("");
+  const [precioMax, setPrecioMax] = useState("");
 
   const [toast, setToast] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -169,6 +173,29 @@ export function TiendaManager({ initialConfig, products: serverProducts, asociac
   const enModoEdicion = canEdit && modoEdicion;
   const coincideAsociacion = (producto: Producto) => !asociacion || producto.asociacion_id === asociacion.id ||
     producto.asociacion_id === asociacion.slug || producto.asociacion === asociacion.nombre;
+  const asociaciones = [...new Set(productos.map(p => p.asociacion).filter(Boolean))];
+
+  // Ajusta tipo_queso por categoria si tu modelo tiene una propiedad categoria.
+  const categorias = [...new Set(productos.map(p => p.tipo_queso).filter(Boolean))];
+
+  const productosFiltrados = productos.filter(producto => {
+    const coincideAsociacionFiltro =
+      !filtroAsociacion || producto.asociacion === filtroAsociacion;
+
+    const coincideCategoria =
+      !filtroCategoria || producto.tipo_queso === filtroCategoria;
+
+    const coincidePrecioMin =
+      precioMin === "" || producto.precio >= Number(precioMin);
+
+    const coincidePrecioMax =
+      precioMax === "" || producto.precio <= Number(precioMax);
+
+    return coincideAsociacionFiltro &&
+      coincideCategoria &&
+      coincidePrecioMin &&
+      coincidePrecioMax;
+  });
   const hayProductosVisibles = productos.some((producto) => !producto.oculto && producto.stock > 0 && coincideAsociacion(producto));
 
   const moverIzquierda = (index: number) => {
@@ -298,7 +325,49 @@ export function TiendaManager({ initialConfig, products: serverProducts, asociac
               </div>
             </div>
           )}
+          {!enModoEdicion && (
+            <div className="mb-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <select
+                value={filtroAsociacion}
+                onChange={(e) => setFiltroAsociacion(e.target.value)}
+                className="rounded-xl border border-border bg-surface p-3 text-sm"
+              >
+                <option value="">Todas las asociaciones</option>
+                {asociaciones.map(a => (
+                  <option key={a} value={a}>{a}</option>
+                ))}
+              </select>
 
+              <select
+                value={filtroCategoria}
+                onChange={(e) => setFiltroCategoria(e.target.value)}
+                className="rounded-xl border border-border bg-surface p-3 text-sm"
+              >
+                <option value="">Todas las categorías</option>
+                {categorias.map(c => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
+
+              <input
+                type="number"
+                min="0"
+                placeholder="Precio mínimo ($)"
+                value={precioMin}
+                onChange={(e) => setPrecioMin(e.target.value)}
+                className="rounded-xl border border-border bg-surface p-3 text-sm"
+              />
+
+              <input
+                type="number"
+                min="0"
+                placeholder="Precio máximo ($)"
+                value={precioMax}
+                onChange={(e) => setPrecioMax(e.target.value)}
+                className="rounded-xl border border-border bg-surface p-3 text-sm"
+              />
+            </div>
+          )}
           {/* Grid de Productos */}
           {!enModoEdicion && !hayProductosVisibles && !error && (
             <p className="rounded-2xl border border-border bg-surface p-6 text-sm text-neutral-muted">
@@ -306,7 +375,7 @@ export function TiendaManager({ initialConfig, products: serverProducts, asociac
             </p>
           )}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8">
-            {productos.map((product, index) => {
+            {(enModoEdicion ? productos : productosFiltrados).map((product, index) => {
               if (!enModoEdicion && (product.oculto || !(product.stock > 0))) return null;
               if (!enModoEdicion && !coincideAsociacion(product)) return null;
 
