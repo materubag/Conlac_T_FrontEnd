@@ -9,7 +9,7 @@ Consulta [Pedidos, stock e imágenes](PEDIDOS.md) para la operación de estas fu
 | Servicio | Puerto interno | Datos |
 | --- | --- | --- |
 | Next.js | 3000 | Sin base de datos propia |
-| Spring Boot / Java 25 | 8080 | PostgreSQL; SMTP, y Storage/JWT/login del proyecto Supabase |
+| Spring Boot / Java 25 | 8080 | PostgreSQL, Gmail API o SMTP y Storage/JWT/login del proyecto Supabase |
 | PostgreSQL 16 | 5432 | Volumen `postgres-data` |
 | Nginx de entrada | 80 | Se publica como **3079** en Debian |
 
@@ -65,11 +65,11 @@ Obligatorio reemplazar los ejemplos:
 - `FRONT_PORT=3079` y número real de WhatsApp.
 - `POSTGRES_PASSWORD`: contraseña nueva y larga. Puedes generarla con `openssl rand -hex 32` y pegarla entre comillas simples.
 - Proyecto, anon key y **service role key nueva** de Supabase. El backend las usa para el login, los JWT y el Storage de fotos. Con clave pública JWT vacía, intenta resolver JWKS del proyecto al iniciar. Si no es resoluble, pedir al equipo la clave pública válida; no usar un secreto JWT de demostración para esconder el error.
-- SMTP válido: `SMTP_HOST`, puerto, usuario, contraseña de aplicación nueva y remitentes (`MAIL_FROM`, `MAIL_FROM_NAME`, `MAIL_ADMIN_RECIPIENT`, `MAIL_ENABLED`).
+- Para habilitar Gmail API, completa `MAIL_FROM`, `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET` y `GMAIL_REFRESH_TOKEN`, y fija `MAIL_ENABLED=true`. `MAIL_PROVIDER=gmail` es el valor predeterminado. Consulta `docs/BE24_CORREO.md` en el backend para obtener el token. `MAIL_ADMIN_RECIPIENT` se puede omitir cuando ese buzón es el mismo que `MAIL_FROM`.
 - `COOKIE_SECURE=true` (por defecto): la cookie de sesión solo viaja por HTTPS.
 - La cuenta administradora no se crea con variables de entorno: debe existir en Supabase Auth y en la tabla `profiles` con rol `admin`.
 
-Para SMTP 587 se usan STARTTLS/auth; para 465 adaptar `SMTP_PORT`, `SMTP_SSL_ENABLED=true`, `SMTP_STARTTLS_ENABLED=false`. No usar las credenciales que se compartieron en chats o quedaron en respaldos del código: rotarlas primero. No copiar claves secretas a variables `NEXT_PUBLIC_*`.
+Para conservar una instalación existente de SMTP, fija `MAIL_PROVIDER=smtp` antes de actualizar y conserva las variables `SMTP_*`. En 587 se usan STARTTLS y autenticación. En 465 usa `SMTP_SSL_ENABLED=true` y `SMTP_STARTTLS_ENABLED=false`. Guarda las credenciales del correo en el `.env` privado de Compose y rota las que se hayan compartido en chats o respaldos del código.
 
 Comprobar que no quedaron marcadores sin editar:
 
@@ -106,7 +106,7 @@ docker compose exec -T backend curl -fsS http://127.0.0.1:8080/actuator/health
 docker compose logs --tail=100 postgres backend frontend proxy
 ```
 
-Prueba también el dominio público con HTTPS; cookies de gestión en producción son Secure y no funcionan de la misma manera entrando por HTTP a la IP. Probar login, recuperación de contraseña, correo nuevo, una compra controlada y su seguimiento. Un healthcheck sano no demuestra envío SMTP, consistencia de stock o integración de todas las pantallas.
+Prueba también el dominio público con HTTPS; cookies de gestión en producción son Secure y no funcionan de la misma manera entrando por HTTP a la IP. Probar login, recuperación de contraseña, correo nuevo, una compra controlada y su seguimiento. Verifica por separado el envío de correos, la consistencia de stock y la integración de las pantallas.
 
 Si aparece 502, verificar primero `docker compose ps` y logs de backend/frontend. No publiques Actuator completo para resolverlo; usa el comando interno anterior. No compartas logs que incluyan secretos o datos de compradores.
 
@@ -149,7 +149,7 @@ docker compose up -d --wait --wait-timeout 300
 docker compose ps
 ```
 
-Si cambias el dominio o la URL pública de API, reconstruir frontend: `NEXT_PUBLIC_*` se incrusta en el build. Para cambios de SMTP en `.env`, `docker compose up -d` recrea los servicios afectados; `restart` solo no inyecta variables nuevas.
+Si cambias el dominio o la URL pública de API, reconstruir frontend: `NEXT_PUBLIC_*` se incrusta en el build. Para aplicar cambios de correo en `.env`, ejecuta `docker compose up -d` para recrear los servicios afectados con las variables nuevas.
 
 No ejecutar `docker compose down -v`, `docker volume prune` ni borrar volúmenes para arreglar un despliegue: perderías datos. `docker compose down` sin `-v` conserva volúmenes, aunque interrumpe el servicio; las actualizaciones normales usan `up -d`.
 
@@ -158,8 +158,8 @@ No ejecutar `docker compose down -v`, `docker volume prune` ni borrar volúmenes
 Esta configuración pone las dependencias necesarias a disposición del código actual. No convierte automáticamente el proyecto en un MVP terminado:
 
 - Los pedidos usan el catálogo y el stock del backend, sin precios confiados al navegador.
-- No hay pasarela de pagos: las transferencias se verifican manualmente. Configurar la cuenta real desde Gestión de pedidos; el checkout muestra una advertencia mientras conserve los datos de ejemplo. Probar el flujo operativo y SMTP en el servidor antes de recibir pagos.
+- No hay pasarela de pagos: las transferencias se verifican manualmente. Configurar la cuenta real desde Gestión de pedidos; el checkout muestra una advertencia mientras conserve los datos de ejemplo. Probar el flujo operativo y los correos en el servidor antes de recibir pagos.
 - El Compose no es una migración de un PostgreSQL existente, no instala Supabase completo y no provisiona buckets remotos. Las fotos de producto se guardan en el bucket de Supabase configurado, que debe existir.
 - Los datos que existían en el esquema `conlact_frontend` (cuentas, contenido, pedidos) no se migran automáticamente a las tablas del backend.
 
-El Compose se valida con `docker compose --env-file .env.example config --quiet`. La ejecución real, build, SMTP, DNS y migraciones deben comprobarse en Debian con los valores del entorno; no se ejecutaron contenedores contra tu servidor desde esta entrega.
+El Compose se valida con `docker compose --env-file .env.example config --quiet`. La ejecución, el build, la entrega de correos, DNS y las migraciones deben comprobarse en Debian con los valores del entorno.
