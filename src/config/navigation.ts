@@ -63,8 +63,8 @@ export const FOOTER_NAV_SECTIONS = {
     { name: "Contacto y Ubicación", href: "/contacto" },
   ],
   legal: [
-    { name: "Términos de Servicio", href: "#" },
-    { name: "Política de Privacidad", href: "#" },
-    { name: "Políticas de Entrega", href: "#" },
+    { name: "Términos de Servicio", href: "/terminos" },
+    { name: "Política de Privacidad", href: "/privacidad" },
+    { name: "Políticas de Entrega", href: "/terminos#entregas" },
   ],
 };
