@@ -288,8 +288,6 @@ export default function CheckoutPage() {
                 1. Datos del Cliente
               </h2>
 
-              <CheckoutPrivacyNotice />
-
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label htmlFor="nombre" className="block text-xs font-label uppercase font-bold text-primary mb-1">
@@ -350,6 +348,7 @@ export default function CheckoutPage() {
                   />
                 </div>
               </div>
+              <CheckoutPrivacyNotice />
             </div>
 
             {/* Sección: Método de Entrega */}
