@@ -1,99 +1,173 @@
 import React from "react";
 import type { Metadata } from "next";
-import Image from "next/image";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getAssociationById, getAssociations } from "@/lib/data";
+import { siteConfig } from "@/lib/config";
+import { getAssociationById, resolveProductPhotos } from "@/lib/data";
 import { Container } from "@/components/ui/Container";
+import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
+import { AssociationDetailManager } from "@/components/associations/AssociationDetailManager";
 import { Button } from "@/components/ui/Button";
-import { Badge } from "@/components/ui/Badge";
-import { MapPinIcon } from "@/components/ui/Icons";
+import { obtenerPaginaConfig } from "@/lib/server/pagesRepo";
+import { filtrarProductosVisibles } from "@/lib/server/productVisibility";
+import type { Asociacion, Producto } from "@/types";
+
+export const dynamic = "force-dynamic";
 
 interface Props {
   params: Promise<{ slug: string }>;
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { slug } = await params;
-  const assoc = await getAssociationById(slug);
-  if (!assoc) return { title: "Asociación no encontrada" };
+async function fetchAssociationFromBackend(slugOrId: string): Promise<{
+  association: Asociacion | null;
+  error: string | null;
+  isNotFound: boolean;
+}> {
+  const apiUrl = `${siteConfig.backendUrl}/associations/${encodeURIComponent(slugOrId)}`;
 
-  return {
-    title: `${assoc.nombre} - Asociación CONLAC-T`,
-    description: assoc.historia || `Perfil de ${assoc.nombre} en Pilahuín, Tungurahua.`,
-  };
+  try {
+    const res = await fetch(apiUrl, {
+      cache: "no-store",
+      headers: {
+        Accept: "application/json",
+      },
+    });
+
+    if (res.status === 404) {
+      return { association: null, error: null, isNotFound: true };
+    }
+
+    if (!res.ok) {
+      return {
+        association: null,
+        error: `El servidor backend respondió con código HTTP ${res.status} (${res.statusText})`,
+        isNotFound: false,
+      };
+    }
+
+    const data: Asociacion = await res.json();
+    return {
+      association: {
+        ...data,
+        fotos: Array.isArray(data.fotos) && data.fotos.length > 0
+          ? data.fotos
+          : ["/placeholders/association-placeholder.svg"],
+      },
+      error: null,
+      isNotFound: false,
+    };
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Error de conexión";
+    return {
+      association: null,
+      error: `No se pudo conectar con el backend (${message}).`,
+      isNotFound: false,
+    };
+  }
 }
 
-export async function generateStaticParams() {
-  const assocs = await getAssociations();
-  return assocs.map((a) => ({ slug: a.id }));
+async function fetchAssociationProducts(slugOrId: string): Promise<Producto[]> {
+  const apiUrl = `${siteConfig.backendUrl}/products?asociacion=${encodeURIComponent(slugOrId)}`;
+
+  try {
+    const res = await fetch(apiUrl, {
+      cache: "no-store",
+      headers: {
+        Accept: "application/json",
+      },
+    });
+
+    if (!res.ok) {
+      return [];
+    }
+
+    const data: Producto[] = await res.json();
+    return data.map((item) => ({
+      ...item,
+      fotos: resolveProductPhotos(item),
+    }));
+  } catch {
+    return [];
+  }
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug } = await params;
+  const { association } = await fetchAssociationFromBackend(slug);
+  const fallback = association ?? (await getAssociationById(slug));
+  if (!fallback) return { title: "Asociación no encontrada" };
+
+  return {
+    title: `${fallback.nombre} - Asociación CONLAC-T`,
+    description: fallback.historia || `Perfil de ${fallback.nombre} en Pilahuín, Tungurahua.`,
+  };
 }
 
 export default async function AssociationDetailPage({ params }: Props) {
   const { slug } = await params;
-  const assoc = await getAssociationById(slug);
+  const resultado = await fetchAssociationFromBackend(slug);
 
-  if (!assoc) {
+  const rawAssoc = resultado.association ?? (await getAssociationById(slug));
+  const error = rawAssoc ? null : resultado.error;
+
+  if (!rawAssoc && resultado.isNotFound) {
     notFound();
   }
+
+  if (error || !rawAssoc) {
+    return (
+      <div className="py-12 sm:py-16 bg-background">
+        <Container>
+          <Breadcrumbs
+            items={[
+              { label: "Inicio", href: "/" },
+              { label: "Asociaciones", href: "/asociaciones" },
+              { label: "Error de carga" },
+            ]}
+          />
+          <div className="rounded-xl border border-red-200 bg-red-50 p-6 text-red-800 max-w-2xl mx-auto my-8">
+            <h2 className="font-semibold text-base mb-2">Error al cargar la asociación</h2>
+            <p className="text-sm text-red-700">{error || "No se pudo obtener la información de la asociación."}</p>
+            <Button href="/asociaciones" variant="outlined" size="sm" className="mt-4">
+              Volver a asociaciones
+            </Button>
+          </div>
+        </Container>
+      </div>
+    );
+  }
+
+  // Cargar personalizaciones guardadas en PostgreSQL para esta asociación
+  const config = await obtenerPaginaConfig<Asociacion>(`asoc-${slug}`, {
+    eyebrow: "Comunidad Productora",
+    titulo: rawAssoc.nombre,
+    subtitulo: rawAssoc.ubicacion_referencia || "",
+    contenido: rawAssoc,
+  });
+
+  const association: Asociacion = {
+    ...rawAssoc,
+    ...(config.contenido || {}),
+    nombre: config.contenido?.nombre || config.titulo || rawAssoc.nombre,
+  };
+
+  const products = await filtrarProductosVisibles(await fetchAssociationProducts(association.slug || association.id || slug));
 
   return (
     <div className="py-12 sm:py-16 bg-background">
       <Container>
-        <nav aria-label="Breadcrumb" className="mb-8 text-xs font-label text-neutral-muted">
-          <ol className="flex items-center gap-2">
-            <li><Link href="/" className="hover:text-primary">Inicio</Link></li>
-            <li>/</li>
-            <li><Link href="/asociaciones" className="hover:text-primary">Asociaciones</Link></li>
-            <li>/</li>
-            <li className="font-semibold text-primary">{assoc.nombre}</li>
-          </ol>
-        </nav>
+        <Breadcrumbs
+          items={[
+            { label: "Inicio", href: "/" },
+            { label: "Asociaciones", href: "/asociaciones" },
+            { label: association.nombre },
+          ]}
+        />
 
-        <div className="bg-surface rounded-2xl p-6 sm:p-10 border border-border space-y-8">
-          <div className="relative aspect-[21/9] w-full overflow-hidden rounded-xl bg-neutral-light/50">
-            <Image
-              src={assoc.fotos[0] || "/placeholders/association-placeholder.svg"}
-              alt={`Fotografía de ${assoc.nombre}`}
-              fill
-              className="object-cover object-center"
-              priority
-            />
-          </div>
-
-          <div className="space-y-4 max-w-3xl">
-            <div className="flex items-center gap-3">
-              {assoc.sello_sanitario && (
-                <Badge variant="primary">{assoc.sello_sanitario}</Badge>
-              )}
-              <Badge variant="tertiary">Comunidad Productora</Badge>
-            </div>
-
-            <h1 className="font-headline text-3xl sm:text-4xl font-bold text-primary">
-              {assoc.nombre}
-            </h1>
-
-            {assoc.historia && (
-              <p className="text-base sm:text-lg text-neutral-muted leading-relaxed">
-                {assoc.historia}
-              </p>
-            )}
-
-            <div className="pt-4 flex items-center gap-2 text-sm text-neutral-muted">
-              <MapPinIcon className="w-4 h-4 text-tertiary" />
-              <span>Parroquia Pilahuín, Cantón Ambato, Provincia de Tungurahua</span>
-            </div>
-          </div>
-
-          <div className="pt-6 border-t border-border flex items-center gap-4">
-            <Button href="/tienda" variant="primary">
-              Ver quesos de esta asociación
-            </Button>
-            <Button href="/asociaciones" variant="outlined">
-              Volver a asociaciones
-            </Button>
-          </div>
-        </div>
+        <AssociationDetailManager
+          slug={slug}
+          initialAssociation={association}
+          products={products}
+        />
       </Container>
     </div>
   );

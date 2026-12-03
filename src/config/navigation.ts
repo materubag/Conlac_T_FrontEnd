@@ -53,16 +53,18 @@ export const FOOTER_NAV_SECTIONS = {
     { name: "Nuestras Asociaciones", href: "/asociaciones" },
     { name: "Recetas Andinas", href: "/recetas" },
     { name: "Rutas de Turismo", href: "/turismo" },
+    { name: "Seguimiento de Pedido", href: "/seguimiento" },
   ],
   institucional: [
     { name: "Quiénes Somos", href: "/nosotros" },
     { name: "Cómo Comprar", href: "/como-comprar" },
+    { name: "Acceso de gestión", href: "/login" },
     { name: "Sellos Sanitarios y Calidad", href: "/nosotros#calidad" },
     { name: "Contacto y Ubicación", href: "/contacto" },
   ],
   legal: [
-    { name: "Términos de Servicio", href: "#" },
-    { name: "Política de Privacidad", href: "#" },
-    { name: "Políticas de Entrega", href: "#" },
+    { name: "Términos de Servicio", href: "/terminos" },
+    { name: "Política de Privacidad", href: "/privacidad" },
+    { name: "Políticas de Entrega", href: "/terminos#entregas" },
   ],
 };

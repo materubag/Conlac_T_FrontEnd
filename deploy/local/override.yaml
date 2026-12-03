@@ -1,0 +1,25 @@
+# Use with ../debian/compose.yaml and project name conlact-local.
+# This changes only the local stack, not Debian or other Docker projects.
+services:
+  postgres:
+    volumes:
+      - ../local/10_identity_reference.sql:/docker-entrypoint-initdb.d/10_identity_reference.sql:ro
+  backend:
+    environment:
+      COOKIE_SECURE: "false"
+      AUTH_TRUSTED_PROXIES: 172.31.79.10
+  frontend:
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      app:
+        ipv4_address: 172.31.79.10
+  proxy:
+    ports: !override
+      - "127.0.0.1:${FRONT_PORT:-3079}:80"
+networks:
+  app:
+    ipam:
+      config: !override
+        - subnet: 172.31.79.0/24
