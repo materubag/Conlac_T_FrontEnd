@@ -68,6 +68,28 @@ APP_ORIGIN=http://localhost:3000   # debe estar en CORS_ALLOWED_ORIGINS del back
 
 Después `npm run dev`. Las pruebas del frontend se ejecutan con `node --test scripts/*.test.cjs`.
 
+### Entorno local completo con Docker (Windows)
+
+La configuración local usa `http://localhost:3079`, cookies sin `Secure` para HTTP y el proyecto Docker `conlact-local`, con PostgreSQL y red separados. Backend y PostgreSQL no publican puertos. Las claves de Supabase y SMTP se configuran solo en `deploy/local/.env`, ignorado por Git; el frontend no las necesita. No reutilizar esta opción HTTP en producción.
+
+```powershell
+.\deploy\local\start.ps1 -Build
+# En los siguientes arranques, si no cambió el código:
+.\deploy\local\start.ps1
+```
+
+El correo de acceso al panel de Supabase no crea una cuenta de la web. Debe existir una cuenta confirmada en **Authentication → Users**, y su UUID debe tener un perfil local de gestión. Para vincular únicamente esa cuenta, sin crear usuarios remotos ni cambiar contraseñas:
+
+```powershell
+node .\deploy\local\link-account.mjs CORREO_DE_AUTHENTICATION admin
+```
+
+El inicializador local conserva las referencias de UUID en la tabla mínima de compatibilidad `auth.users`. No instala otro proveedor de identidad ni copia contraseñas. Para verificar las rutas desplegadas con fixtures locales temporales, sin enviar correos:
+
+```powershell
+node .\deploy\local\verify.mjs
+```
+
 ## 5. Variables de Entorno
 
 El proyecto incluye una plantilla `.env.example` con valores por defecto seguros:

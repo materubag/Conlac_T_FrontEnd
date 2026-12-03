@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useCart } from "@/context/CartContext";
 import { SHIPPING_ZONES, ORDER_LABELS, trackingPath, trackingUrl, type OrderStatus } from "@/lib/orders";
 import { BankDetails } from "@/components/checkout/BankDetails";
+import { CheckoutPrivacyNotice } from "@/components/checkout/CheckoutPrivacyNotice";
 import { formatPrice, buildWhatsAppUrl } from "@/lib/utils";
 import { Container } from "@/components/ui/Container";
 import { Button } from "@/components/ui/Button";
@@ -286,6 +287,8 @@ export default function CheckoutPage() {
               <h2 className="font-headline text-xl font-bold text-primary border-b border-border pb-3">
                 1. Datos del Cliente
               </h2>
+
+              <CheckoutPrivacyNotice />
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>

@@ -50,6 +50,14 @@ export default function PrivacyPage() {
           acceso. Algunos registros también se utilizan para atender obligaciones legales.
         </p>
         <p>
+          El tratamiento de los datos necesarios para tramitar tu pedido se basa en las medidas
+          precontractuales que solicitas y en el cumplimiento de la compra, conforme al artículo
+          7, numeral 5, de la Ley Orgánica de Protección de Datos Personales. La casilla de lectura
+          del checkout es opcional: no condiciona la compra ni constituye un consentimiento para
+          publicidad u otras finalidades. Crear un pedido no te suscribe a comunicaciones
+          comerciales.
+        </p>
+        <p>
           Si faltan datos requeridos, podemos quedar sin la información necesaria para tramitar
           el pedido o responderte. Los datos inexactos pueden retrasar la atención, la
           verificación del pago o la entrega.
